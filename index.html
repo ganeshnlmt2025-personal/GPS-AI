@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#050816">
+<title>GPS.AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.294.0/dist/umd/lucide.min.js"></script>
+<style>
+/* ===== STYLES ===== */
+:root{--ink:#e8ecff;--mut:#8c96c8;--blue:#3d8bff;--vio:#8b5cf6;--cyan:#22d3ee;--glass:rgba(255,255,255,.06);--line:rgba(140,160,255,.18);--ok:#34d399;--bad:#fb7185;--warn:#fbbf24;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:radial-gradient(120% 70% at 50% 0,#14206b,#0b1030 38%,#050816 75%,#000);color:var(--ink);font:15px/1.45 Sora,system-ui,sans-serif;overflow:hidden}
+svg.lucide{width:20px;height:20px;stroke-width:1.8;flex:none}
+#app{height:100%;display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.logo{font-weight:700;font-size:20px;background:linear-gradient(90deg,var(--cyan),var(--vio));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ib{width:40px;height:40px;border-radius:14px;border:1px solid var(--line);background:var(--glass);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.ib.s{width:34px;height:34px;border-radius:11px}
+main{flex:1;overflow-y:auto;padding:0 16px 16px}
+.scr{display:none}.scr.on{display:block;animation:in .25s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:14px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);margin-bottom:12px}
+h2{font-size:22px;font-weight:600}h3{font-size:15px;font-weight:600}
+.mut{color:var(--mut);font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:center;margin:0 0 10px;gap:8px}
+#orbwrap{position:relative;height:230px;margin:0 -16px}#orb{width:100%;height:100%;display:block}
+#state{position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:13px;color:var(--cyan)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:10px;text-align:center}.stat b{display:block;font-size:19px}
+.row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.grow{flex:1;min-width:0;overflow-wrap:anywhere}
+.done{text-decoration:line-through;color:var(--mut)}
+.hi{color:var(--bad)}.lo{color:var(--ok)}
+.chart{position:relative;height:180px}
+.empty{text-align:center;color:var(--mut);padding:16px 0}
+input,select,textarea{width:100%;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:14px;color:var(--ink);padding:11px 13px;font:inherit}
+textarea{min-height:90px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+.btn{border:0;border-radius:14px;padding:0 14px;background:linear-gradient(135deg,var(--blue),var(--vio));color:#fff;font:inherit;font-weight:600;cursor:pointer;min-height:40px;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.btn.g{background:var(--glass);border:1px solid var(--line)}.btn.r{background:var(--bad)}.btn:disabled{opacity:.5}
+.srch{margin-bottom:10px}
+#msgs{display:flex;flex-direction:column;gap:10px;padding:8px 0}
+.m{max-width:88%;padding:10px 13px;border-radius:18px;font-size:14px;overflow-wrap:anywhere}
+.m small{display:flex;gap:8px;align-items:center;color:var(--mut);font-size:10px;margin-top:4px}
+.m small button{background:none;border:0;color:var(--mut);cursor:pointer;padding:0;display:flex}
+.m small svg{width:14px;height:14px}
+.u{align-self:flex-end;background:linear-gradient(135deg,var(--blue),var(--vio))}
+.a{align-self:flex-start;background:var(--glass);border:1px solid var(--line)}
+.m code{background:#000a;padding:1px 5px;border-radius:6px;font:12.5px ui-monospace,monospace}
+.m pre{background:#000b;border-radius:12px;padding:10px;overflow-x:auto;margin:6px 0;white-space:pre}.m pre code{background:none;padding:0}
+.dots span{display:inline-block;width:7px;height:7px;margin:0 2px;border-radius:50%;background:var(--cyan);animation:b 1s infinite}.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{transform:translateY(-5px);opacity:.4}}
+.chatbar{display:flex;gap:8px;position:sticky;bottom:0;padding:8px 0;background:linear-gradient(transparent,#050816 30%)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);margin:0 12px 10px;padding:6px;border-radius:22px;background:rgba(10,14,40,.85);border:1px solid var(--line)}
+nav button{background:none;border:0;color:var(--mut);font:inherit;font-size:11px;padding:6px 0;border-radius:16px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button.on{color:#fff;background:linear-gradient(135deg,rgba(61,139,255,.35),rgba(139,92,246,.35))}
+#drawer{position:fixed;inset:0;z-index:9;display:none}#drawer.on{display:block}
+#dbg{position:absolute;inset:0;background:#0009}
+#dp{position:absolute;top:0;bottom:0;left:0;width:78%;max-width:300px;background:#080c26;border-right:1px solid var(--line);padding:calc(18px + env(safe-area-inset-top,0px)) 14px 18px}
+#dp button{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;color:var(--ink);font:inherit;padding:12px 8px;border-radius:14px;cursor:pointer}
+dialog{background:#0b1030;color:var(--ink);border:1px solid var(--line);border-radius:22px;padding:16px;width:min(92vw,460px);margin:auto}
+dialog::backdrop{background:#000a}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111a44;border:1px solid var(--line);padding:9px 16px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}#toast.on{opacity:1}
+#setup{position:fixed;inset:0;z-index:20;background:#050816;display:none;overflow-y:auto;padding:calc(24px + env(safe-area-inset-top,0px)) 20px 24px}
+#setup>div{max-width:420px;margin:0 auto}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.day{aspect-ratio:1;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:inherit;position:relative;cursor:pointer}.day.sel{background:linear-gradient(135deg,rgba(61,139,255,.5),rgba(139,92,246,.5))}.day.td{border-color:var(--cyan)}.dot{position:absolute;bottom:5px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--cyan)}
+#mic.r{background:var(--bad)!important}
+:root[data-theme=light]{--ink:#101a3d;--mut:#5a6591;--glass:rgba(255,255,255,.75);--line:rgba(60,80,170,.22);color-scheme:light}
+[data-theme=light] body{background:linear-gradient(#eef3ff,#e4e9ff)}[data-theme=light] nav{background:rgba(255,255,255,.92)}
+[data-theme=light] dialog,[data-theme=light] #dp,[data-theme=light] #setup,[data-theme=light] #toast{background:#f4f6ff}
+[data-theme=light] input,[data-theme=light] select,[data-theme=light] textarea{background:#fff}
+[data-theme=light] .chatbar{background:linear-gradient(transparent,#eef3ff 30%)}[data-theme=light] .m pre,[data-theme=light] .m code{background:#e3e8ff}
+.chatbar{flex-wrap:wrap}.chatbar input{flex:1 1 100%}.chatbar #send{flex:1}
+/* ===== PREMIUM UI LAYER ===== */
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1}
+body::before,body::after{content:"";position:fixed;z-index:0;width:60vmax;height:60vmax;border-radius:50%;filter:blur(90px);opacity:.28;pointer-events:none;will-change:transform}
+body::before{background:#3d8bff;top:-25vmax;left:-20vmax;animation:drift 18s ease-in-out infinite alternate}
+body::after{background:#8b5cf6;bottom:-28vmax;right:-22vmax;animation:drift 22s ease-in-out infinite alternate-reverse}
+@keyframes drift{to{transform:translate(8vmax,6vmax) scale(1.15)}}
+h2,.logo,.stat b,#state,.hud{font-family:Orbitron,Sora,sans-serif;letter-spacing:.04em}
+.logo{filter:drop-shadow(0 0 10px rgba(34,211,238,.55))}
+.card,.stat{border:1px solid transparent;background:linear-gradient(rgba(12,18,52,.72),rgba(12,18,52,.72)) padding-box,linear-gradient(135deg,rgba(34,211,238,.55),rgba(139,92,246,.18) 45%,rgba(61,139,255,.5)) border-box;box-shadow:0 10px 34px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.07)}
+.stat{position:relative;overflow:hidden}
+.stat::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.09) 50%,transparent 60%);transform:translateX(-120%);animation:sheen 6s ease-in-out infinite}
+@keyframes sheen{60%,100%{transform:translateX(120%)}}
+.stat b{font-size:18px;text-shadow:0 0 14px rgba(61,139,255,.45)}
+.scr.on>*{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+.scr.on>*:nth-child(2){animation-delay:.05s}.scr.on>*:nth-child(3){animation-delay:.1s}.scr.on>*:nth-child(4){animation-delay:.15s}.scr.on>*:nth-child(5){animation-delay:.2s}.scr.on>*:nth-child(6){animation-delay:.25s}.scr.on>*:nth-child(7){animation-delay:.3s}.scr.on>*:nth-child(n+8){animation-delay:.35s}
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}}
+.btn{background-size:220% 220%;animation:flow 8s ease infinite;box-shadow:0 6px 22px rgba(61,139,255,.35);transition:transform .15s,box-shadow .2s}
+.btn.g{box-shadow:none;animation:none}
+@keyframes flow{50%{background-position:100% 50%}}
+.btn:active,.ib:active,nav button:active,.day:active,#dp button:active{transform:scale(.92)}
+.ib,nav button,.day,.row,#dp button{transition:transform .15s,background .2s,box-shadow .2s}
+.ib:hover,.btn:hover{box-shadow:0 0 20px rgba(34,211,238,.4)}
+nav{box-shadow:0 10px 40px rgba(0,0,0,.5),0 0 24px rgba(61,139,255,.2);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+nav button.on{box-shadow:0 0 18px rgba(61,139,255,.5)}nav button.on svg{animation:pop .45s cubic-bezier(.2,.9,.3,1.4);filter:drop-shadow(0 0 6px #22d3ee)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.m{animation:pop .35s cubic-bezier(.2,.9,.3,1.2) both}
+.u{box-shadow:0 6px 22px rgba(61,139,255,.4)}.a{border-left:2px solid var(--cyan)}
+#orbwrap{height:300px;margin:0 -16px}
+#orbwrap::before{content:"";position:absolute;left:12%;right:12%;height:1px;top:10%;background:linear-gradient(90deg,transparent,#22d3ee,transparent);opacity:.5;animation:scan 5s linear infinite;pointer-events:none}
+@keyframes scan{to{transform:translateY(240px);opacity:0}}
+#orbwrap::after{content:"";position:absolute;inset:18% 20%;border-radius:50%;background:radial-gradient(circle,rgba(61,139,255,.28),transparent 68%);animation:breathe 4s ease-in-out infinite;pointer-events:none;z-index:-1}
+@keyframes breathe{50%{transform:scale(1.18);opacity:.6}}
+.hud{position:absolute;font-size:9px;color:var(--cyan);opacity:.8;pointer-events:none;padding:2px 8px}
+.hud.tl{top:6px;left:18px;border-left:2px solid var(--cyan)}.hud.tr{top:6px;right:18px;border-right:2px solid var(--cyan)}.hud.bl{bottom:28px;left:18px;border-left:2px solid var(--vio)}.hud.br2{bottom:28px;right:18px;border-right:2px solid var(--vio)}
+#state{bottom:2px;font-size:11px;text-transform:uppercase;text-shadow:0 0 12px #22d3ee}
+#greet{background:linear-gradient(90deg,#e8ecff,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+#dbg{backdrop-filter:blur(5px)}#dp{animation:slidein .3s cubic-bezier(.2,.8,.2,1)}@keyframes slidein{from{transform:translateX(-100%)}}
+dialog[open]{animation:pop .3s cubic-bezier(.2,.9,.3,1.2)}
+main{scrollbar-width:thin;scrollbar-color:#3d8bff55 transparent}
+[data-theme=light] #bg{opacity:.35}[data-theme=light] body::before,[data-theme=light] body::after{opacity:.12}
+[data-theme=light] .card,[data-theme=light] .stat{background:linear-gradient(rgba(255,255,255,.88),rgba(255,255,255,.88)) padding-box,linear-gradient(135deg,rgba(61,139,255,.5),rgba(139,92,246,.3)) border-box;box-shadow:0 8px 24px rgba(60,80,170,.15)}
+[data-theme=light] .hud,[data-theme=light] #state{color:#2457c5;text-shadow:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body><canvas id="bg" aria-hidden="true"></canvas>
+<!-- ===== SETUP SCREEN (connect to your Apps Script backend) ===== -->
+<div id="setup"><div>
+<div class="logo" style="font-size:30px;margin-bottom:6px">GPS.AI</div>
+<p class="mut" style="margin-bottom:14px">Connect to your private Google Sheets backend. Your password is saved only in this browser.</p>
+<label for="su">Web app URL</label><input id="su" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off">
+<label for="st">Access password</label><input id="st" type="password" placeholder="The ACCESS_TOKEN you set" autocomplete="off">
+<p id="se" class="hi" style="margin:10px 0;font-size:13px"></p>
+<button class="btn" id="sc" style="width:100%"><i data-lucide="plug"></i>Connect</button>
+<button class="btn g" id="sd" style="width:100%;margin-top:10px"><i data-lucide="eye"></i>Look around in demo mode</button>
+</div></div>
+
+<div id="app">
+<header><button class="ib" id="menu" aria-label="Open menu" title="Menu"><i data-lucide="menu"></i></button><div class="logo">GPS.AI <span id="demo" class="mut" style="-webkit-text-fill-color:var(--warn)"></span></div><button class="ib" data-go="settings" aria-label="Settings" title="Settings"><i data-lucide="settings"></i></button></header>
+<main id="main">
+<section class="scr on" id="s-dash">
+<div id="orbwrap"><canvas id="orb"></canvas><span class="hud tl">SYSTEM ONLINE</span><span class="hud tr" id="hclk"></span><span class="hud bl">CORE · SECURE</span><span class="hud br2">v2.0</span><div id="state"></div></div>
+<div style="text-align:center;margin-bottom:12px"><h2 id="greet"></h2><div class="mut" id="date"></div></div>
+<div class="stats"><div class="stat"><b id="sT">–</b><span class="mut">Total</span></div><div class="stat"><b id="sD">–</b><span class="mut">Done</span></div><div class="stat"><b id="sP">–</b><span class="mut">Pending</span></div></div>
+<div class="stats"><div class="stat"><b class="lo" id="mI">–</b><span class="mut">Income</span></div><div class="stat"><b class="hi" id="mE">–</b><span class="mut">Expenses</span></div><div class="stat"><b id="mS">–</b><span class="mut">Savings</span></div></div>
+<div class="card"><h3 style="margin-bottom:8px">This month</h3><div class="chart"><canvas id="c1"></canvas></div></div>
+<div class="card"><h3 style="margin-bottom:8px">Task progress</h3><div class="chart"><canvas id="c4"></canvas></div></div>
+<div class="card"><h3>Upcoming reminders</h3><div id="hR"></div></div>
+<div class="card"><h3>Recent notes</h3><div id="hN"></div></div>
+<div class="card"><h3>Recent AI conversations</h3><div id="hC"></div></div>
+</section>
+
+<section class="scr" id="s-chat">
+<div class="top"><h2>AI Assistant</h2><div style="display:flex;gap:6px"><button class="ib s" id="cNew" aria-label="New conversation" title="New conversation"><i data-lucide="plus"></i></button><button class="ib s" id="cDel" aria-label="Delete conversation" title="Delete conversation"><i data-lucide="trash-2"></i></button></div></div>
+<select id="cv" aria-label="Conversation"></select>
+<div id="msgs"></div>
+<input id="fi" type="file" accept="image/*" hidden><input id="fc" type="file" accept="image/*" capture="environment" hidden><div id="prev"></div><div class="chatbar"><input id="ci" placeholder="Ask me anything…" aria-label="Message"><button class="btn g" id="camb" aria-label="Take photo" title="Take photo"><i data-lucide="camera"></i></button><button class="btn g" id="imgb" aria-label="Attach image" title="Attach image"><i data-lucide="image-plus"></i></button><button class="btn g" id="mic" aria-label="Voice input" title="Voice input"><i data-lucide="mic"></i></button><button class="btn g" id="spk" aria-label="Speak replies" title="Speak replies"><i data-lucide="volume-x"></i></button><button class="btn" id="send" aria-label="Send"><i data-lucide="send"></i></button></div>
+</section>
+
+<section class="scr" id="s-finance">
+<div class="top"><h2>Finance</h2></div>
+<div class="stats"><div class="stat"><b class="lo" id="fI">–</b><span class="mut">Income (month)</span></div><div class="stat"><b class="hi" id="fE">–</b><span class="mut">Expenses (month)</span></div><div class="stat"><b id="fS">–</b><span class="mut">Total savings</span></div></div>
+<div class="card"><h3 style="margin-bottom:8px">Spending by category</h3><div class="chart"><canvas id="c2"></canvas></div></div>
+<div class="card"><h3 style="margin-bottom:8px">Last 6 months</h3><div class="chart"><canvas id="c3"></canvas></div></div><label for="fmo" style="margin-top:0">Month</label><input type="month" id="fmo" class="srch"><input class="srch" id="fq" placeholder="Search transactions…" aria-label="Search transactions">
+<div class="top"><h3>Income</h3><button class="btn" data-add="Income"><i data-lucide="plus"></i>Add</button></div><div class="card" id="l-Income"></div>
+<div class="top"><h3>Expenses</h3><button class="btn" data-add="Expenses"><i data-lucide="plus"></i>Add</button></div><div class="card" id="l-Expenses"></div>
+</section>
+
+<section class="scr" id="s-profile">
+<h2 style="margin-bottom:10px">Profile</h2>
+<div class="card"><label for="pn" style="margin-top:0">Your name</label><input id="pn" maxlength="60"><button class="btn" id="pSave" style="margin-top:10px"><i data-lucide="save"></i>Save</button></div>
+<div class="card"><h3>Connection</h3><p class="mut" id="pConn" style="margin:6px 0 10px"></p><button class="btn g" id="pOut"><i data-lucide="log-out"></i>Disconnect</button></div>
+</section>
+
+<section class="scr" id="s-settings">
+<h2 style="margin-bottom:10px">Settings</h2>
+<div class="card"><h3>AI provider</h3><p class="mut" style="margin:6px 0">The AI key and model are stored safely in your Apps Script Properties. To change provider or model, edit <b>setSecrets()</b> in Apps Script and run it again.</p></div>
+<div class="card"><h3>Voice and theme</h3><label for="vl" style="margin-top:8px">Voice language</label><select id="vl"><option value="en-IN">English (India)</option><option value="en-US">English (US)</option><option value="hi-IN">Hindi</option><option value="ta-IN">Tamil</option><option value="te-IN">Telugu</option><option value="kn-IN">Kannada</option><option value="ml-IN">Malayalam</option><option value="bn-IN">Bengali</option><option value="mr-IN">Marathi</option><option value="gu-IN">Gujarati</option><option value="pa-IN">Punjabi</option></select><button class="btn g" id="th" style="margin-top:10px"><i data-lucide="moon"></i>Switch light / dark</button></div>
+<div class="card"><h3>Your data</h3><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn g" id="xp"><i data-lucide="download"></i>Export JSON</button><button class="btn g" id="im"><i data-lucide="upload"></i>Import JSON</button><input type="file" id="imf" accept="application/json" hidden><button class="btn r" id="xc"><i data-lucide="trash-2"></i>Clear chats</button></div></div>
+<div class="card"><h3>Reminders</h3><p class="mut" style="margin-top:6px">Reminders email you only if the <b>checkReminders</b> trigger is set in Apps Script. In the installed Android app, reminders are scheduled on your phone and alert you even when the app is closed. They sync each time you open the app. In a browser, alerts work only while the page is open.</p><button class="btn g" id="nt" style="margin-top:10px"><i data-lucide="bell-ring"></i>Enable reminder alerts</button></div>
+</section>
+
+<section class="scr" id="s-Calendar"><div class="top"><h2>Calendar</h2><button class="btn" data-add="CalendarEvents"><i data-lucide="plus"></i>Event</button></div>
+<div class="card"><div class="top"><button class="ib s" data-cal="-1" aria-label="Previous month"><i data-lucide="chevron-left"></i></button><h3 id="calT"></h3><button class="ib s" data-cal="1" aria-label="Next month"><i data-lucide="chevron-right"></i></button></div><div class="cal" id="calG"></div></div>
+<h3 id="calD" style="margin:4px 0 8px"></h3><div class="card" id="l-CalendarEvents"></div></section>
+<section class="scr" id="s-code"><h2 style="margin-bottom:10px">Coding Assistant</h2><div class="card">
+<label for="ct" style="margin-top:0">Topic</label><select id="ct"><option>Java</option><option>JavaScript</option><option>React</option><option>HTML</option><option>CSS</option><option>SQL</option><option>Spring Boot</option><option>REST API</option><option>Git</option><option>Docker</option></select>
+<label for="ck">What do you need?</label><select id="ck"><option value="Answer this programming question">Ask a question</option><option value="Write code for this">Generate code</option><option value="Explain this code line by line in simple English">Explain code line by line</option><option value="Find the bug and fix it. Explain the cause">Debug an error</option><option value="Give me 5 interview questions with short answers about">Interview questions</option></select>
+<label for="cx">Your question, code or error</label><textarea id="cx" maxlength="4000"></textarea>
+<button class="btn" id="cgo" style="margin-top:10px"><i data-lucide="sparkles"></i>Ask AI</button></div></section>
+<section class="scr" id="s-soon"><h2 id="soonT" style="margin-bottom:10px"></h2><div class="card empty">This module is built in part 2.</div></section>
+<!-- generic CRUD sections are created by JS: Tasks, Notes, Reminders, Memory -->
+</main>
+<nav id="nav">
+<button data-go="dash" class="on"><i data-lucide="layout-dashboard"></i>Home</button>
+<button data-go="chat"><i data-lucide="message-circle"></i>AI</button>
+<button data-go="Tasks"><i data-lucide="list-todo"></i>Tasks</button>
+<button data-go="finance"><i data-lucide="wallet"></i>Finance</button>
+<button data-go="profile"><i data-lucide="user-round"></i>Profile</button></nav>
+<div id="drawer"><div id="dbg"></div><div id="dp"><div class="logo" style="margin-bottom:10px">GPS.AI</div>
+<button data-go="Notes"><i data-lucide="sticky-note"></i>Notes</button><button data-go="Reminders"><i data-lucide="bell"></i>Reminders</button><button data-go="Calendar"><i data-lucide="calendar-days"></i>Calendar</button><button data-go="code"><i data-lucide="code-2"></i>Coding Assistant</button><button data-go="PersonalMemory"><i data-lucide="brain"></i>Personal Memory</button><button data-go="settings"><i data-lucide="settings"></i>Settings</button></div></div>
+</div>
+<dialog id="dlg"><form id="fm" method="dialog"><h3 id="dT"></h3><div id="dF"></div><p id="dE" class="hi" style="font-size:13px;margin-top:8px"></p><div style="display:flex;gap:8px;margin-top:14px"><button type="button" class="btn g" id="dX" style="flex:1">Cancel</button><button type="submit" class="btn" id="dS" style="flex:1">Save</button></div></form></dialog>
+<div id="toast"></div>
+
+<script>
+/* ===== 1. HELPERS ===== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const icons=()=>{try{lucide.createIcons()}catch(e){}};
+const ic=n=>`<i data-lucide="${n}"></i>`;
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const rs=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove("on"),2600)}
+const ym=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const tm=s=>{const d=new Date(s);return isNaN(d)?"":d.toLocaleString([],{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})};
+
+/* ===== 2. BACKEND API (Google Apps Script) ===== */
+let URL_=LS.get("gps_url"),TOK=LS.get("gps_tok"),DEMO=false,D={},busy=false;
+async function api(b){
+  if(DEMO)throw new Error("Demo mode: connect your backend to save data");
+  let r,j;
+  try{r=await fetch(URL_,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:TOK},b))})}
+  catch(e){throw new Error("Network problem. Check your internet and the web app URL.")}
+  try{j=await r.json()}catch(e){throw new Error("Bad reply. In Apps Script, deploy as Web app with access set to Anyone.")}
+  if(!j.ok)throw new Error(j.error||"Backend error");return j.data}
+const load=async(t,o)=>{D[t]=await api(Object.assign({action:"list",table:t},o||{}))};
+
+/* ===== 3. MODULE CONFIG (drives Tasks, Notes, Reminders, Memory, Income, Expenses) ===== */
+const MEM=["Personal goals","Work information","Learning progress","Projects","Preferences","Important notes"];
+const M={
+Tasks:{t:"Tasks",f:[["Title","text",1],["Description","area"],["Priority","sel",["High","Medium","Low"]],["Status","sel",["pending","done"]],["DueDate","date"],["Category","text"]],h:r=>r.Title,s:r=>[r.Priority,r.DueDate,r.Category].filter(Boolean).join(" · "),tg:["Status","done","pending"]},
+Notes:{t:"Notes",f:[["Title","text",1],["Content","area"],["Category","text"],["Pinned","sel",["no","yes"]]],h:r=>(r.Pinned==="yes"?"📌 ":"")+r.Title,s:r=>[r.Category,tm(r.UpdatedAt)].filter(Boolean).join(" · ")},
+Reminders:{t:"Reminders",f:[["Title","text",1],["Description","area"],["ReminderDate","datetime-local",1],["Status","sel",["pending","done","notified"]]],h:r=>r.Title,s:r=>tm(r.ReminderDate),tg:["Status","done","pending"]},
+PersonalMemory:{t:"Personal Memory",f:[["Category","sel",MEM],["Information","area",1]],h:r=>r.Information,s:r=>r.Category},
+CalendarEvents:{t:"Event",f:[["Title","text",1],["Description","area"],["StartDate","date",1],["EndDate","date"]],h:r=>r.Title,s:r=>[r.StartDate,r.Description].filter(Boolean).join(" · ")},
+Income:{t:"Income",f:[["Amount","number",1],["Source","text"],["Description","text"],["Date","date"]],h:r=>rs(r.Amount)+" · "+(r.Source||"Income"),s:r=>[r.Date,r.Description].filter(Boolean).join(" · ")},
+Expenses:{t:"Expenses",f:[["Amount","number",1],["Category","text"],["Description","text"],["Date","date"],["PaymentMethod","sel",["UPI","Cash","Card","Bank"]]],h:r=>rs(r.Amount)+" · "+(r.Category||"Expense"),s:r=>[r.Date,r.PaymentMethod,r.Description].filter(Boolean).join(" · ")}
+};
+const Q={};const FLT={Tasks:'<select class="srch" data-f="Tasks" aria-label="Filter tasks"><option value="">All tasks</option><option value="today">Today</option><option value="upcoming">Upcoming</option><option value="pending">Pending</option><option value="done">Completed</option></select>',PersonalMemory:'<select class="srch" data-f="PersonalMemory" aria-label="Filter category"><option value="">All categories</option>'+MEM.map(c=>"<option>"+c+"</option>").join("")+'</select>'};
+function FF(t){if(t==="Income"||t==="Expenses"){const mo=$("#fmo").value||ym();return r=>String(r.Date).startsWith(mo)}const f=Q["f"+t],td=iso(new Date());if(!f)return()=>true;if(t==="PersonalMemory")return r=>r.Category===f;
+ return r=>f==="done"?r.Status==="done":f==="pending"?r.Status!=="done":f==="today"?String(r.DueDate).slice(0,10)===td:String(r.DueDate).slice(0,10)>td&&r.Status!=="done"}
+["Tasks","Notes","Reminders","PersonalMemory"].forEach(t=>{
+  const s=document.createElement("section");s.className="scr";s.id="s-"+t;
+  s.innerHTML=`<div class="top"><h2>${M[t].t}</h2><button class="btn" data-add="${t}">${ic("plus")}Add</button></div><input class="srch" data-q="${t}" placeholder="Search…" aria-label="Search ${M[t].t}">${FLT[t]||""}<div class="card" id="l-${t}"></div>`;
+  $("#main").insertBefore(s,$("#s-soon"))});
+function rowH(t,r){const c=M[t],id=r[Object.keys(r)[0]],tg=c.tg,on=tg&&r[tg[0]]===tg[1];
+ return `<div class="row">${tg?`<button class="ib s" data-tg="${t}" data-id="${esc(id)}" aria-label="Toggle done">${ic(on?"check-circle-2":"circle")}</button>`:""}<div class="grow"><div class="${on?"done":""}">${esc(c.h(r))}</div><div class="mut">${esc(c.s(r))}</div></div><button class="ib s" data-e="${t}" data-id="${esc(id)}" aria-label="Edit" title="Edit">${ic("pencil")}</button><button class="ib s" data-d="${t}" data-id="${esc(id)}" aria-label="Delete" title="Delete">${ic("trash-2")}</button></div>`}
+function renderList(t){const el=$("#l-"+t);if(!el)return;const q=(Q[t]||"").toLowerCase(),c=M[t];
+ const rows=(D[t]||[]).filter(r=>!q||JSON.stringify(r).toLowerCase().includes(q));
+ if(t==="Tasks")rows.sort((a,b)=>(a.Status==="done")-(b.Status==="done")||String(a.DueDate||"9").localeCompare(String(b.DueDate||"9")));rows.splice(0,rows.length,...rows.filter(FF(t)));
+ if(t==="Notes")rows.sort((a,b)=>(b.Pinned==="yes")-(a.Pinned==="yes"));
+ el.innerHTML=D[t]?(rows.length?rows.map(r=>rowH(t,r)).join(""):`<div class="empty">${q?"No matches.":"Nothing here yet. Tap Add."}</div>`):'<div class="empty">Loading…</div>';icons()}
+
+/* ===== 4. ADD / EDIT FORM ===== */
+let cur=null;
+function openForm(t,id){const c=M[t],r=id?(D[t]||[]).find(x=>String(x[Object.keys(x)[0]])===String(id)):{};cur={t,id};
+ $("#dT").textContent=(id?"Edit ":"Add ")+c.t;$("#dE").textContent="";
+ $("#dF").innerHTML=c.f.map(([k,ty,x])=>{const v=r[k]!=null?r[k]:"",req=ty==="sel"?"":x===1?"required":"";let inp;
+  if(ty==="area")inp=`<textarea name="${k}" maxlength="5000" ${req}>${esc(v)}</textarea>`;
+  else if(ty==="sel")inp=`<select name="${k}">${x.map(o=>`<option ${o===v?"selected":""}>${o}</option>`).join("")}</select>`;
+  else inp=`<input name="${k}" type="${ty}" value="${esc(v)}" ${ty==="number"?'min="0.01" step="0.01"':""} ${req} maxlength="500">`;
+  return `<label>${k}${x===1?" *":""}</label>${inp}`}).join("");
+ if(!id){const today=new Date().toISOString().slice(0,10);["Date","StartDate"].forEach(k=>{const e=$(`#dF [name=${k}]`);if(e&&!e.value)e.value=k==="StartDate"?selDay:today})}
+ $("#dlg").showModal()}
+$("#dX").onclick=()=>$("#dlg").close();
+$("#fm").onsubmit=async e=>{e.preventDefault();if(busy)return;const data={};
+ new FormData($("#fm")).forEach((v,k)=>data[k]=v);busy=true;$("#dS").disabled=true;
+ try{await api(cur.id?{action:"update",table:cur.t,id:cur.id,data}:{action:"create",table:cur.t,data});await load(cur.t);$("#dlg").close();refresh();toast("Saved")}
+ catch(err){$("#dE").textContent=err.message}finally{busy=false;$("#dS").disabled=false}};
+async function del(t,id){if(!confirm("Delete this item? This cannot be undone."))return;if(busy)return;busy=true;
+ try{await api({action:"delete",table:t,id,confirm:true});await load(t);refresh();toast("Deleted")}catch(e){toast(e.message)}finally{busy=false}}
+async function toggle(t,id){const c=M[t],r=D[t].find(x=>String(x[Object.keys(x)[0]])===String(id)),tg=c.tg;if(busy)return;busy=true;
+ try{await api({action:"update",table:t,id,data:{[tg[0]]:r[tg[0]]===tg[1]?tg[2]:tg[1]}});await load(t);refresh()}catch(e){toast(e.message)}finally{busy=false}}
+
+/* ===== 5. DASHBOARD + FINANCE ===== */
+let c1,c2;
+const sum=a=>(a||[]).reduce((s,r)=>s+(Number(r.Amount)||0),0);
+function money(mm){const m=mm||ym(),inc=(D.Income||[]).filter(r=>String(r.Date).startsWith(m)),ex=(D.Expenses||[]).filter(r=>String(r.Date).startsWith(m));
+ return{mi:sum(inc),me:sum(ex),tot:sum(D.Income)-sum(D.Expenses),ex}}
+function chart(old,el,cfg){if(!window.Chart)return null;if(old)old.destroy();return new Chart(el,cfg)}
+const ax={ticks:{color:"#8c96c8"},grid:{color:"rgba(140,160,255,.12)"}};
+function renderDash(){const T=D.Tasks||[],dn=T.filter(t=>t.Status==="done").length,m=money(),has=!!D.Tasks;
+ $("#sT").textContent=has?T.length:"–";$("#sD").textContent=has?dn:"–";$("#sP").textContent=has?T.length-dn:"–";
+ $("#mI").textContent=rs(m.mi);$("#mE").textContent=rs(m.me);$("#mS").textContent=rs(m.mi-m.me);
+ const rem=(D.Reminders||[]).filter(r=>r.Status==="pending").sort((a,b)=>String(a.ReminderDate).localeCompare(b.ReminderDate)).slice(0,4);
+ const L=(a,f,e)=>a.length?a.map(x=>`<div class="row"><span class="grow">${esc(f(x))}</span></div>`).join(""):`<div class="empty">${e}</div>`;
+ $("#hR").innerHTML=L(rem,r=>r.Title+" · "+tm(r.ReminderDate),"No upcoming reminders");
+ $("#hN").innerHTML=L((D.Notes||[]).slice(0,3),n=>n.Title,"No notes yet");
+ const cs=convs().slice(-3).reverse();$("#hC").innerHTML=L(cs,c=>c.title,"No conversations yet");
+ c1=chart(c1,$("#c1"),{type:"bar",data:{labels:["Income","Expenses"],datasets:[{data:[m.mi,m.me],backgroundColor:["#22d3ee","#8b5cf6"],borderRadius:10}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:ax,y:ax}}})}
+function renderFin(){six();const m=money($("#fmo").value||ym());$("#fI").textContent=rs(m.mi);$("#fE").textContent=rs(m.me);$("#fS").textContent=rs(m.tot);
+ const by={};m.ex.forEach(r=>{const k=r.Category||"Other";by[k]=(by[k]||0)+Number(r.Amount)});const k=Object.keys(by);
+ c2=chart(c2,$("#c2"),{type:"doughnut",data:{labels:k.length?k:["No data"],datasets:[{data:k.length?k.map(x=>by[x]):[1],backgroundColor:k.length?["#3d8bff","#8b5cf6","#22d3ee","#34d399","#fbbf24","#fb7185"]:["#222a55"],borderWidth:0}]},options:{maintainAspectRatio:false,plugins:{legend:{position:"right",labels:{color:TC()}}}}});
+ renderList("Income");renderList("Expenses")}
+
+/* ===== 6. AI CHAT (saved in Google Sheets) ===== */
+let conv=null;
+function convs(){const m={},o=[];(D.ChatHistory||[]).forEach(r=>{if(!m[r.ConversationID]){m[r.ConversationID]={id:r.ConversationID,title:String(r.Message).slice(0,40),n:0};o.push(m[r.ConversationID])}m[r.ConversationID].n++});return o}
+const thread=()=>(D.ChatHistory||[]).filter(r=>r.ConversationID===conv);
+function hl(c){let o="",l=0,m;const re=/(\/\/.*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(\d+)\b|\b(function|const|let|var|return|if|else|for|while|class|public|private|static|void|int|String|new|import|from|export|def|try|catch|extends|implements|interface|async|await|null|true|false|SELECT|FROM|WHERE|INSERT|UPDATE|DELETE|JOIN)\b/g;
+ while((m=re.exec(c))){o+=esc(c.slice(l,m.index));const col=m[1]?"#7c87b8":m[2]?"#fbbf24":m[3]?"#fb7185":"#22d3ee";o+=`<i style="color:${col};font-style:normal">${esc(m[0])}</i>`;l=re.lastIndex}
+ return o+esc(c.slice(l))}
+function md(s){return s.split(/(```[\s\S]*?```)/).map((p,i)=>i%2?"<pre><code>"+hl(p.replace(/^```\w*\n?/,"").replace(/```$/,""))+"</code></pre>":esc(p).replace(/`([^`\n]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\n/g,"<br>")).join("")}
+function renderChat(typing){const cs=convs();if(!conv)conv=cs.length?cs[cs.length-1].id:"c"+Date.now().toString(36);
+ const opts=cs.map(c=>`<option value="${esc(c.id)}" ${c.id===conv?"selected":""}>${esc(c.title)}</option>`);
+ if(!cs.some(c=>c.id===conv))opts.unshift(`<option value="${esc(conv)}" selected>New conversation</option>`);
+ $("#cv").innerHTML=opts.join("");const T=thread();
+ $("#msgs").innerHTML=(T.length||typing?"":'<div class="empty">Say hello! Ask for code help, a plan for today, or anything else.</div>')+T.map((r,i)=>`<div class="m ${r.Role==="user"?"u":"a"}">${md(r.Message)}<small>${tm(r.Timestamp)}<button data-cp="${i}" aria-label="Copy" title="Copy">${ic("copy")}</button>${r.Role==="assistant"?`<button data-sv="${i}" aria-label="Save to notes" title="Save to notes">${ic("bookmark")}</button>`:""}${r.Role==="assistant"&&i===T.length-1?`<button data-rg aria-label="Regenerate" title="Regenerate">${ic("refresh-cw")}</button>`:""}</small></div>`).join("")+(typing?'<div class="m a dots"><span></span><span></span><span></span></div>':"");
+ icons();$("#main").scrollTop=1e6}
+const lh=()=>D.ChatHistory||(D.ChatHistory=[]),th=c=>lh().filter(r=>r.ConversationID===c);
+function addLocal(role,msg,cid){const r={ID:"tmp"+Math.random().toString(36).slice(2),ConversationID:cid,Role:role,Message:msg,Timestamp:new Date().toISOString()};lh().push(r);return r}
+function persist(r){r._p=api({action:"create",table:"ChatHistory",data:{ConversationID:r.ConversationID,Role:r.Role,Message:r.Message}}).then(x=>{r.ID=x.ID;r.Timestamp=x.Timestamp||r.Timestamp;return x});r._p.catch(e=>toast("Not saved to Sheets: "+e.message))}
+async function reply(img,cid){setOrb("think");renderChat(true);
+ try{const msgs=th(cid).slice(-12).map(r=>({role:r.Role,content:r.Message}));
+  const ctx="Reply in the same language as the user's last message.\n"+ACT_PROMPT()+"\n"+(D.PersonalMemory||[]).slice(0,8).map(r=>"- "+r.Category+": "+r.Information).join("\n");
+  const a=await api({action:"ai",messages:msgs,context:ctx,image:img?{mime:img.mime,data:img.data}:undefined});
+  const pr=extractActions(a.text||""),txt=pr.text||(pr.acts.length?"Done.":"(empty reply)");persist(addLocal("assistant",txt,cid));renderChat();if(pr.acts.length)runActions(pr.acts);
+  if(SPK)speak(txt);else{setOrb("speak");setTimeout(()=>setOrb("idle"),1500)}}
+ catch(e){toast(e.message);setOrb("idle");renderChat()}}
+async function send(txt){let v=(typeof txt==="string"?txt:$("#ci").value).trim();const img=IMG;if((!v&&!img)||busy)return;if(!v)v="Describe this image.";if(img)v="[Image attached] "+v;
+ busy=true;$("#send").disabled=true;$("#ci").value="";IMG=null;prevUI();const cid=conv;persist(addLocal("user",v,cid));
+ try{await reply(img,cid)}finally{busy=false;$("#send").disabled=false}}
+async function regen(){if(busy)return;const T=thread(),last=T[T.length-1];if(!last||last.Role!=="assistant")return;busy=true;const cid=conv;
+ try{if(last._p)await last._p.catch(()=>{});if(!String(last.ID).startsWith("tmp"))await api({action:"delete",table:"ChatHistory",id:last.ID,confirm:true});D.ChatHistory=lh().filter(r=>r!==last);await reply(null,cid)}catch(e){toast(e.message)}finally{busy=false}}
+$("#send").onclick=()=>send();$("#ci").onkeydown=e=>{if(e.key==="Enter")send()};
+$("#cv").onchange=e=>{conv=e.target.value;renderChat()};
+$("#cNew").onclick=()=>{conv="c"+Date.now().toString(36);renderChat()};
+$("#cDel").onclick=async()=>{if(!thread().length)return toast("Nothing to delete");if(!confirm("Delete this whole conversation?"))return;
+ try{await api({action:"deleteConversation",id:conv,confirm:true});conv=null;await load("ChatHistory",{order:"asc",limit:2000});renderChat();renderDash();toast("Conversation deleted")}catch(e){toast(e.message)}};
+
+/* ===== 7. NAVIGATION + EVENTS ===== */
+const SOON=[];
+function go(id){$("#drawer").classList.remove("on");let el=id;if(SOON.includes(id)){$("#soonT").textContent=id;el="soon"}
+ $$(".scr").forEach(s=>s.classList.toggle("on",s.id==="s-"+el));$$("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.go===id));
+ $("#main").scrollTop=0;if(id==="chat")renderChat();if(id==="finance")renderFin();if(id==="dash")renderDash();if(id==="Calendar")renderCal();if(M[id])renderList(id);
+ if(id==="profile")$("#pn").value=nameOf()}
+function refresh(){renderDash();taskChart();["Tasks","Notes","Reminders","PersonalMemory"].forEach(renderList);if($("#s-finance").classList.contains("on"))renderFin();if($("#s-Calendar").classList.contains("on"))renderCal()}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.go)go(d.go);else if(d.add)openForm(d.add);else if(d.e)openForm(d.e,d.id);else if(d.d)del(d.d,d.id);else if(d.tg)toggle(d.tg,d.id);
+ else if(d.sv!==undefined)saveAns(d.sv);else if(d.day){selDay=d.day;renderCal()}else if(d.cal){cm=new Date(cm.getFullYear(),cm.getMonth()+Number(d.cal),1);renderCal()}else if(d.cp!==undefined){navigator.clipboard.writeText(thread()[d.cp].Message).then(()=>toast("Copied"),()=>toast("Copy not allowed here"))}
+ else if(b.hasAttribute("data-rg"))regen()});
+document.addEventListener("input",e=>{const t=e.target.dataset.q;if(t){Q[t]=e.target.value;renderList(t)}if(e.target.id==="fq"){Q.Income=Q.Expenses=e.target.value;renderList("Income");renderList("Expenses")}});
+$("#menu").onclick=()=>$("#drawer").classList.add("on");$("#dbg").onclick=()=>$("#drawer").classList.remove("on");
+
+/* ===== 8. PROFILE + SETTINGS ===== */
+const nameOf=()=>{const r=(D.Settings||[]).find(x=>x.Key==="name");return r?r.Value:""};
+$("#pSave").onclick=async()=>{const v=$("#pn").value.trim();if(!v)return toast("Enter a name");if(busy)return;busy=true;
+ try{await api({action:"create",table:"Settings",data:{Key:"name",Value:v}});await load("Settings");greet();toast("Saved")}catch(e){toast(e.message)}finally{busy=false}};
+$("#pOut").onclick=()=>{if(confirm("Disconnect this browser from your backend?")){LS.del("gps_url");LS.del("gps_tok");location.reload()}};
+$("#xp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D,null,2)],{type:"application/json"}));a.download="gps-ai-export.json";a.click()};
+$("#xc").onclick=async()=>{if(!confirm("Delete ALL chat history?"))return;try{for(const c of convs())await api({action:"deleteConversation",id:c.id,confirm:true});await load("ChatHistory",{order:"asc",limit:2000});conv=null;refresh();toast("Chats cleared")}catch(e){toast(e.message)}};
+function greet(){const h=new Date().getHours();$("#greet").textContent=(h<12?"Good morning":h<18?"Good afternoon":"Good evening")+(nameOf()?", "+nameOf():"");
+ $("#date").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ $("#pConn").textContent=DEMO?"Demo mode (nothing is saved)":"Connected to your Google Sheet backend"}
+
+/* ===== 9. STARTUP / CONNECT ===== */
+async function boot(){$("#setup").style.display="none";$("#demo").textContent=DEMO?"(demo)":"";greet();setOrb("idle");
+ if(DEMO){D={Tasks:[{ID:"1",Title:"Sample task",Priority:"High",Status:"pending"}],Notes:[],Reminders:[],PersonalMemory:[],Income:[],Expenses:[],ChatHistory:[],Settings:[],CalendarEvents:[]};refresh();return}
+ refresh();const T=["Tasks","Notes","Reminders","Income","Expenses","PersonalMemory","Settings","CalendarEvents"];
+ const res=await Promise.allSettled(T.map(t=>load(t)).concat(load("ChatHistory",{order:"asc",limit:2000})));
+ if(res.some(r=>r.status==="rejected"))toast(res.find(r=>r.status==="rejected").reason.message);
+ greet();refresh()}
+function showSetup(){$("#setup").style.display="block";$("#su").value=URL_||""}
+$("#sc").onclick=async()=>{const u=$("#su").value.trim(),t=$("#st").value;$("#se").textContent="";
+ if(!/^https:\/\/script\.google\.com\/.+/.test(u)||!t)return $("#se").textContent="Enter the full web app URL and your password.";
+ URL_=u;TOK=t;$("#sc").disabled=true;
+ try{await api({action:"init"});LS.set("gps_url",u);LS.set("gps_tok",t);boot()}catch(e){$("#se").textContent=e.message}finally{$("#sc").disabled=false}};
+$("#sd").onclick=()=>{DEMO=true;boot()};
+
+/* ===== 10. 3D ORB ===== */
+const labels={idle:"Ready",listen:"Listening…",think:"Thinking…",speak:"Speaking…"};let mode="idle";
+function setOrb(m){mode=m;$("#state").textContent=labels[m]}
+function initOrb(){const cv=$("#orb");if(!window.THREE){cv.outerHTML='<div class="empty">3D orb unavailable</div>';return}
+ const r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:false});r.setPixelRatio(Math.min(devicePixelRatio,1.5));
+ const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,1,.1,50);cam.position.z=5.4;const root=new THREE.Group();sc.add(root);const AD=THREE.AdditiveBlending;
+ const mat=(c,o,x)=>new THREE.MeshBasicMaterial(Object.assign({color:c,transparent:true,opacity:o,blending:AD,depthWrite:false},x||{}));
+ const N=900,p=new Float32Array(N*3);for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,q=Math.sqrt(1-y*y),a=i*2.39996;p.set([Math.cos(a)*q*1.35,y*1.35,Math.sin(a)*q*1.35],i*3)}
+ const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(p,3));
+ const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0x22d3ee,size:.04,transparent:true,opacity:.9,blending:AD,depthWrite:false}));root.add(pts);
+ const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.62,1),mat(0x3d8bff,.8,{wireframe:true}));root.add(core);
+ const glow=new THREE.Mesh(new THREE.SphereGeometry(.5,24,24),mat(0x22d3ee,.35));root.add(glow);
+ const halo=new THREE.Mesh(new THREE.SphereGeometry(1.05,24,24),mat(0x3d8bff,.08));root.add(halo);
+ const rings=[1.75,2,2.25].map((rd,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(rd,.012+i*.004,8,110),mat(0x22d3ee,.75));m.rotation.x=1.1+i*.5;m.rotation.y=i*.7;root.add(m);return m});
+ const T=160,tp=new Float32Array(T*3);for(let i=0;i<T;i++){const a=i/T*6.2832;tp.set([Math.cos(a)*2.6,Math.sin(a)*2.6,0],i*3)}
+ const tg=new THREE.BufferGeometry();tg.setAttribute("position",new THREE.BufferAttribute(tp,3));const ticks=new THREE.Points(tg,new THREE.PointsMaterial({color:0x8b5cf6,size:.05,transparent:true,opacity:.7,blending:AD,depthWrite:false}));root.add(ticks);
+ const dg=new THREE.BufferGeometry();dg.setAttribute("position",new THREE.BufferAttribute(Float32Array.from({length:360},()=>(Math.random()-.5)*9),3));const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0x8b5cf6,size:.03,transparent:true,opacity:.55,blending:AD,depthWrite:false}));sc.add(dust);
+ const size=()=>{const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};size();addEventListener("resize",size);
+ let px=0,py=0;cv.addEventListener("pointermove",e=>{const b=cv.getBoundingClientRect();px=(e.clientX-b.left)/b.width-.5;py=(e.clientY-b.top)/b.height-.5});cv.addEventListener("pointerleave",()=>{px=py=0});
+ cv.onclick=()=>$("#mic").click();
+ const PAL={idle:[0x3d8bff,0x22d3ee,0x8b5cf6],listen:[0x22d3ee,0x34d399,0x22d3ee],think:[0x8b5cf6,0xc4b5fd,0xf0abfc],speak:[0xf0abfc,0x3d8bff,0x22d3ee]};
+ const cA=new THREE.Color(0x3d8bff),cB=new THREE.Color(0x22d3ee),cC=new THREE.Color(0x8b5cf6),tmp=new THREE.Color(),clock=new THREE.Clock();
+ const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;let t=0,k=.35,sca=1,vis=true;document.addEventListener("visibilitychange",()=>vis=!document.hidden);
+ (function loop(){requestAnimationFrame(loop);if(!vis||!$("#s-dash").classList.contains("on"))return;const dt=Math.min(clock.getDelta(),.05);t+=dt;
+  const pal=PAL[mode],spd={idle:.35,listen:.7,think:2.4,speak:1}[mode];k+=(spd-k)*.05;
+  cA.lerp(tmp.setHex(pal[0]),.05);cB.lerp(tmp.setHex(pal[1]),.05);cC.lerp(tmp.setHex(pal[2]),.05);
+  core.material.color.copy(cA);halo.material.color.copy(cA);pts.material.color.copy(cB);glow.material.color.copy(cB);rings[0].material.color.copy(cB);rings[1].material.color.copy(cC);rings[2].material.color.copy(cA);ticks.material.color.copy(cC);
+  const tg2=mode==="speak"?1+Math.sin(t*9)*.08:mode==="listen"?1.06+Math.sin(t*4)*.05:mode==="think"?.96+Math.sin(t*14)*.015:1+Math.sin(t*1.2)*.025;sca+=(tg2-sca)*.15;
+  if(!reduce){root.rotation.y+=dt*.5*k+((px*.8)-root.rotation.x*0)*0;root.rotation.x+=((py*.6)-root.rotation.x)*.05;root.position.y=Math.sin(t*.9)*.08;
+   pts.rotation.y-=dt*.25*k;core.rotation.x+=dt*.8*k;core.rotation.y+=dt*1.1*k;rings.forEach((m,i)=>{m.rotation.z+=dt*(i%2?-1:1)*(.5+i*.3)*k;m.rotation.x+=Math.sin(t*.4+i)*dt*.1});ticks.rotation.z+=dt*.2*k;dust.rotation.y+=dt*.04}
+  root.scale.setScalar(sca);glow.scale.setScalar(1+Math.sin(t*3)*.12*(k+.3));r.render(sc,cam)})()}
+
+/* ===== 11. CALENDAR ===== */
+let cm=new Date();const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());let selDay=iso(new Date());
+function dayItems(k){const f=(a,c)=>(a||[]).filter(r=>String(r[c]).slice(0,10)===k);return{ev:f(D.CalendarEvents,"StartDate"),tk:f(D.Tasks,"DueDate"),rm:f(D.Reminders,"ReminderDate")}}
+function renderCal(){const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate(),td=iso(new Date());
+ let g=["S","M","T","W","T","F","S"].map(d=>`<div class="mut" style="text-align:center">${d}</div>`).join("");for(let i=0;i<first;i++)g+="<div></div>";
+ for(let d=1;d<=n;d++){const k=y+"-"+pad(mo+1)+"-"+pad(d),t=dayItems(k);g+=`<button class="day${k===selDay?" sel":""}${k===td?" td":""}" data-day="${k}">${d}${t.ev.length+t.tk.length+t.rm.length?'<i class="dot"></i>':""}</button>`}
+ $("#calG").innerHTML=g;$("#calT").textContent=cm.toLocaleDateString(undefined,{month:"long",year:"numeric"});
+ $("#calD").textContent=new Date(selDay+"T00:00").toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long"});const t=dayItems(selDay);
+ $("#l-CalendarEvents").innerHTML=(t.ev.map(r=>rowH("CalendarEvents",r)).join("")+t.tk.map(r=>`<div class="row"><div class="grow">Task: ${esc(r.Title)}<div class="mut">${esc(r.Status||"pending")}</div></div></div>`).join("")+t.rm.map(r=>`<div class="row"><div class="grow">Reminder: ${esc(r.Title)}<div class="mut">${tm(r.ReminderDate)}</div></div></div>`).join(""))||'<div class="empty">Nothing planned for this day.</div>';icons()}
+
+/* ===== 12. CODING ASSISTANT + SAVE ANSWER ===== */
+$("#cgo").onclick=()=>{const v=$("#cx").value.trim();if(!v)return toast("Type your question first");conv="c"+Date.now().toString(36);go("chat");send("["+$("#ct").value+"] "+$("#ck").value+":\n"+v);$("#cx").value=""};
+async function saveAns(i){const T=thread(),r=T[i],q=T[i-1];if(busy)return;busy=true;
+ try{await api({action:"create",table:"Notes",data:{Title:(q?q.Message:"AI answer").slice(0,60),Content:r.Message,Category:"Saved answer",Pinned:"no"}});await load("Notes");refresh();toast("Saved to Notes")}catch(e){toast(e.message)}finally{busy=false}}
+
+/* ===== 13. VOICE (browser Web Speech API) ===== */
+document.documentElement.dataset.theme=LS.get("gps_theme")||"dark";
+const TC=()=>document.documentElement.dataset.theme==="light"?"#101a3d":"#e8ecff";
+let SPK=LS.get("gps_spk")==="1",rec=null;const SR=window.SpeechRecognition||window.webkitSpeechRecognition,lang=()=>LS.get("gps_lang")||"en-IN";
+function detLang(t){const R=[[/[\u0900-\u097F]/,"hi-IN"],[/[\u0B80-\u0BFF]/,"ta-IN"],[/[\u0C00-\u0C7F]/,"te-IN"],[/[\u0C80-\u0CFF]/,"kn-IN"],[/[\u0D00-\u0D7F]/,"ml-IN"],[/[\u0980-\u09FF]/,"bn-IN"],[/[\u0A80-\u0AFF]/,"gu-IN"],[/[\u0A00-\u0A7F]/,"pa-IN"],[/[\u0600-\u06FF]/,"ar-SA"]];for(const[r,l]of R)if(r.test(t))return l;return null}
+function speak(t){if(!window.speechSynthesis)return;speechSynthesis.cancel();const c=String(t).replace(/```[\s\S]*?```/g," code block. ").replace(/[*`#]/g,"").slice(0,1500),L=detLang(c)||lang(),u=new SpeechSynthesisUtterance(c),vs=speechSynthesis.getVoices();
+ u.lang=L;const v=vs.find(x=>x.lang.replace("_","-")===L)||vs.find(x=>x.lang.toLowerCase().startsWith(L.slice(0,2)));
+ if(v)u.voice=v;else if(L.slice(0,2)!=="en")toast("No voice for "+L+" on this device. Install one in your text-to-speech settings.");
+ u.onstart=()=>setOrb("speak");u.onend=u.onerror=()=>setOrb("idle");speechSynthesis.speak(u)}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}setOrb("idle")}
+function spkUI(){$("#spk").innerHTML=ic(SPK?"volume-2":"volume-x");icons()}
+$("#spk").onclick=()=>{SPK=!SPK;LS.set("gps_spk",SPK?"1":"0");if(!SPK)stopSpeak();spkUI();toast(SPK?"Spoken replies on":"Spoken replies off")};
+$("#vl").value=lang();$("#vl").onchange=e=>LS.set("gps_lang",e.target.value);
+$("#th").onclick=()=>{const n=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=n;LS.set("gps_theme",n);refresh();if($("#s-finance").classList.contains("on"))renderFin()};
+$("#mic").onclick=()=>{if(rec){rec.stop();return}if(!SR)return toast("Voice input is not supported in this browser. Try Chrome.");stopSpeak();rec=new SR();rec.lang=lang();rec.interimResults=false;
+ rec.onstart=()=>{setOrb("listen");$("#mic").classList.add("r")};rec.onend=()=>{rec=null;$("#mic").classList.remove("r");setOrb("idle")};
+ rec.onerror=e=>toast({"not-allowed":"Microphone blocked. Allow it in browser settings.","service-not-allowed":"Microphone blocked. Allow it in browser settings.","no-speech":"I heard nothing. Tap the mic, then speak right away.","audio-capture":"No microphone found on this device.","network":"Voice typing is unavailable here. Use Chrome (Brave blocks it).","language-not-supported":"This voice language is not supported. Change it in Settings."}[e.error]||"Voice error: "+e.error);
+ rec.onresult=e=>command(e.results[0][0].transcript);rec.start()};
+const say=t=>{toast(t);if(SPK)speak(t)};
+async function quick(t,data){await api({action:"create",table:t,data});await load(t);refresh()}
+async function command(raw){const s=raw.toLowerCase().replace(/^(hey )?gps[, ]*/,"").replace(/[.!?]$/,"").trim();let m;
+ try{
+ if(m=s.match(/^add (?:a |an |new |a new )?task\s*(.*)$/)){if(!m[1]){go("Tasks");openForm("Tasks");return}if(!confirm('Add task "'+m[1]+'"?'))return;await quick("Tasks",{Title:m[1],Priority:"Medium",Status:"pending"});say("Task added")}
+ else if(m=s.match(/^add (\d+(?:\.\d+)?) (?:rupees?|rs\.?|₹)?\s*expense/)){if(!confirm("Add expense of ₹"+m[1]+"?"))return;await quick("Expenses",{Amount:m[1],Category:"Voice",Date:iso(new Date()),PaymentMethod:"Cash"});say("Expense of "+m[1]+" rupees added")}
+ else if(m=s.match(/^save (?:this |it )?(?:as )?(?:a )?note\s*(.*)$/)){if(!m[1]){go("Notes");openForm("Notes");return}await quick("Notes",{Title:m[1].slice(0,40),Content:m[1],Category:"Voice",Pinned:"no"});say("Note saved")}
+ else if(/(pending|my) tasks/.test(s)&&/^(show|list|what)/.test(s)){const n=(D.Tasks||[]).filter(x=>x.Status!=="done").length;go("Tasks");say("You have "+n+" pending tasks")}
+ else if(/monthly income/.test(s)){say("Your income this month is "+money().mi+" rupees")}
+ else if(/reminders/.test(s)&&/^(show|what|list|today)/.test(s)){const n=(D.Reminders||[]).filter(x=>x.Status==="pending"&&String(x.ReminderDate).slice(0,10)===iso(new Date())).length;go("Reminders");say("You have "+n+" reminders today")}
+ else{go("chat");send(raw)}
+ }catch(e){toast(e.message)}}
+/* ===== 14. IMAGE + CAMERA ===== */
+let IMG=null;if(window.speechSynthesis)speechSynthesis.getVoices();
+function prevUI(){$("#prev").innerHTML=IMG?`<div class="row" style="padding:4px 0"><img src="${IMG.url}" alt="Attached image" style="width:48px;height:48px;object-fit:cover;border-radius:10px"><span class="grow mut">Image ready to send</span><button class="ib s" id="imgx" aria-label="Remove image">${ic("x")}</button></div>`:"";icons()}
+function pick(f){if(!f)return;if(!/^image\//.test(f.type))return toast("Please choose an image file");const im=new Image(),u=URL.createObjectURL(f);
+ im.onload=()=>{const k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);const d=c.toDataURL("image/jpeg",.8);IMG={mime:"image/jpeg",data:d.split(",")[1],url:d};URL.revokeObjectURL(u);prevUI()};
+ im.onerror=()=>toast("Could not read that image");im.src=u}
+$("#imgb").onclick=()=>$("#fi").click();$("#camb").onclick=()=>$("#fc").click();
+$("#fi").onchange=e=>{pick(e.target.files[0]);e.target.value=""};$("#fc").onchange=e=>{pick(e.target.files[0]);e.target.value=""};
+$("#prev").onclick=e=>{if(e.target.closest("#imgx")){IMG=null;prevUI()}};
+/* ===== 15. FILTERS, CHARTS, ALERTS, IMPORT, APK MIC ===== */
+document.addEventListener("change",e=>{const t=e.target.dataset.f;if(t){Q["f"+t]=e.target.value;renderList(t)}});
+$("#fmo").value=ym();$("#fmo").onchange=renderFin;
+let c3,c4;
+function six(){const L=[],I=[],E=[];for(let k=5;k>=0;k--){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-k);const m=d.getFullYear()+"-"+pad(d.getMonth()+1),f=a=>sum((a||[]).filter(r=>String(r.Date).startsWith(m)));L.push(d.toLocaleDateString(undefined,{month:"short"}));I.push(f(D.Income));E.push(f(D.Expenses))}
+ c3=chart(c3,$("#c3"),{type:"bar",data:{labels:L,datasets:[{label:"Income",data:I,backgroundColor:"#22d3ee",borderRadius:6},{label:"Expenses",data:E,backgroundColor:"#8b5cf6",borderRadius:6}]},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:TC()}}},scales:{x:ax,y:ax}}})}
+function taskChart(){const T=D.Tasks||[],dn=T.filter(t=>t.Status==="done").length;c4=chart(c4,$("#c4"),{type:"doughnut",data:{labels:["Completed","Pending"],datasets:[{data:T.length?[dn,T.length-dn]:[0,1],backgroundColor:["#34d399","#3d8bff"],borderWidth:0}]},options:{maintainAspectRatio:false,plugins:{legend:{position:"right",labels:{color:TC()}}}}})}
+let fired=[];try{fired=JSON.parse(LS.get("gps_fired")||"[]")}catch(e){}
+function remCheck(){if(DEMO)return;const now=Date.now();(D.Reminders||[]).forEach(r=>{const t=new Date(r.ReminderDate).getTime();if(r.Status!=="pending"||isNaN(t)||t>now||now-t>864e5||fired.includes(r.ID))return;fired.push(r.ID);LS.set("gps_fired",JSON.stringify(fired.slice(-200)));say("Reminder: "+r.Title);try{if(window.Notification&&Notification.permission==="granted")new Notification("GPS.AI reminder",{body:r.Title})}catch(e){}})}
+setInterval(remCheck,30000);
+$("#nt").onclick=async()=>{if(!window.Notification)return toast("Alerts are not supported in this app. Use Chrome or the email trigger.");const p=await Notification.requestPermission();toast(p==="granted"?"Alerts on while the app is open":"Alerts blocked")};
+$("#im").onclick=()=>$("#imf").click();
+$("#imf").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(x){return toast("That file is not valid JSON")}
+ const tb=["Tasks","Notes","Reminders","PersonalMemory","Income","Expenses","CalendarEvents"],n=tb.reduce((a,t)=>a+(Array.isArray(j[t])?j[t].length:0),0);
+ if(!n)return toast("No supported records found");if(n>300)return toast("Too many records (max 300)");if(!confirm("Import "+n+" records?"))return;if(busy)return;busy=true;
+ try{for(const t of tb)for(const r of(j[t]||[])){const d={};M[t].f.forEach(([k])=>{if(r[k]!=null)d[k]=String(r[k])});await api({action:"create",table:t,data:d})}for(const t of tb)await load(t);refresh();toast("Import finished")}catch(x){toast(x.message)}finally{busy=false}};
+const webMic=$("#mic").onclick;
+$("#mic").onclick=async()=>{const C=window.Capacitor,N=C&&C.Plugins&&C.Plugins.SpeechRecognition;if(!(N&&C.isNativePlatform&&C.isNativePlatform()))return webMic();
+ stopSpeak();try{const a=await N.available();if(!a.available)return toast("Speech recognition is not available on this phone");const p=await N.requestPermissions();if(p.speechRecognition!=="granted")return toast("Microphone permission denied");
+  setOrb("listen");const r=await N.start({language:lang(),maxResults:1,prompt:"Speak now",partialResults:false,popup:true});setOrb("idle");if(r&&r.matches&&r.matches[0])command(r.matches[0])}catch(e){setOrb("idle");toast("Could not hear you. Try again.")}};
+/* ===== 16. PREMIUM VISUAL LAYER ===== */
+(function(){const c=$("#bg"),x=c.getContext("2d"),reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;let w,h,P=[],vis=true;
+ function size(){w=c.width=innerWidth;h=c.height=innerHeight;P=Array.from({length:Math.min(46,Math.round(w*h/26000))},()=>({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.6+.4}))}
+ size();addEventListener("resize",size);document.addEventListener("visibilitychange",()=>vis=!document.hidden);
+ (function loop(){requestAnimationFrame(loop);if(!vis)return;x.clearRect(0,0,w,h);
+  for(const p of P){if(!reduce){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1}x.fillStyle="rgba(120,200,255,.55)";x.beginPath();x.arc(p.x,p.y,p.r,0,6.3);x.fill()}
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const dx=P[i].x-P[j].x,dy=P[i].y-P[j].y,d=dx*dx+dy*dy;if(d<9000){x.strokeStyle="rgba(100,160,255,"+(.18*(1-d/9000))+")";x.beginPath();x.moveTo(P[i].x,P[i].y);x.lineTo(P[j].x,P[j].y);x.stroke()}}})()})();
+setInterval(()=>{const e=$("#hclk");if(e)e.textContent=new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"})},1000);
+if(!matchMedia("(prefers-reduced-motion:reduce)").matches){
+ const countUp=el=>{const txt=el.textContent,m=txt.match(/[\d,]+(\.\d+)?/);if(!m||el._busy||el._last===txt)return;const target=parseFloat(m[0].replace(/,/g,""));if(!isFinite(target)||target===0)return;el._last=txt;el._busy=1;const pre=txt.slice(0,m.index),suf=txt.slice(m.index+m[0].length),t0=performance.now();
+  (function f(n){const k=Math.min(1,(n-t0)/700),v=Math.round(target*(1-Math.pow(1-k,3)));el.textContent=pre+v.toLocaleString("en-IN")+suf;if(k<1)requestAnimationFrame(f);else{el._busy=0;el._last=el.textContent}})(t0)};
+ const ob=new MutationObserver(ms=>ms.forEach(m=>{const el=m.target.nodeType===1?m.target:m.target.parentElement;if(el&&el.matches&&el.matches(".stat b"))countUp(el)}));
+ $$(".stat b").forEach(b=>ob.observe(b,{childList:true,characterData:true,subtree:true}))}
+/* ===== 17. LOCAL PHONE NOTIFICATIONS (Android app) ===== */
+const LN=()=>{const C=window.Capacitor;return C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.LocalNotifications};
+const nHash=x=>{let h=0;for(const c of String(x))h=(h*31+c.charCodeAt(0))|0;return Math.abs(h)||1};
+async function nSync(force){const N=LN();if(!N||DEMO)return;
+ try{let p=await N.checkPermissions();if(p.display!=="granted"){if(!force)return;p=await N.requestPermissions();if(p.display!=="granted")return toast("Notifications are blocked. Allow them in phone Settings, Apps, GPS.AI.")}
+  const pend=await N.getPending();if(pend.notifications.length)await N.cancel({notifications:pend.notifications.map(n=>({id:n.id}))});
+  const now=Date.now(),list=(D.Reminders||[]).filter(r=>r.Status==="pending").map(r=>({r,t:new Date(r.ReminderDate).getTime()})).filter(x=>!isNaN(x.t)&&x.t>now).sort((a,b)=>a.t-b.t).slice(0,60);
+  try{await N.createChannel({id:"reminders",name:"Reminders",importance:5,visibility:1,vibration:true})}catch(e){}
+  if(list.length)await N.schedule({notifications:list.map(x=>({id:nHash(x.r.ID),title:"GPS.AI reminder",body:x.r.Title,channelId:"reminders",schedule:{at:new Date(x.t),allowWhileIdle:true}}))});
+  if(force)toast(list.length?list.length+" reminder(s) scheduled on this phone":"No upcoming reminders to schedule")}
+ catch(e){if(force)toast("Could not schedule: "+e.message)}}
+let nTm;function scheduleSync(){if(!LN())return;clearTimeout(nTm);const first=!LS.get("gps_nask");nTm=setTimeout(()=>{nSync(first);LS.set("gps_nask","1")},1200)}
+const _refresh=refresh;refresh=function(){_refresh();scheduleSync()};
+const webNt=$("#nt").onclick;$("#nt").onclick=()=>LN()?nSync(true):webNt();
+/* ===== 18. AI CHAT ACTIONS (add task / reminder / note / expense / income / event) ===== */
+const ACT_T={task:["Tasks",["Title","Description","Priority","DueDate","Category"]],reminder:["Reminders",["Title","Description","ReminderDate"]],note:["Notes",["Title","Content","Category"]],expense:["Expenses",["Amount","Category","Description","Date","PaymentMethod"]],income:["Income",["Amount","Source","Description","Date"]],event:["CalendarEvents",["Title","Description","StartDate","EndDate"]]};
+function ACT_PROMPT(){const n=new Date();return "Today is "+n.toDateString()+", date "+iso(n)+", local time "+pad(n.getHours())+":"+pad(n.getMinutes())+". If the user clearly asks you to add, create, schedule, remind or save a task, reminder, note, expense, income or calendar event, first write one short confirmation sentence, then output one single-line JSON per item on its own line like: ACTION:{\"type\":\"task\",\"Title\":\"Daily study\"}. Types and fields: task{Title,Description,Priority High|Medium|Low,DueDate YYYY-MM-DD}; reminder{Title,Description,ReminderDate YYYY-MM-DDTHH:MM}; note{Title,Content,Category}; expense{Amount,Category,Description,Date,PaymentMethod}; income{Amount,Source,Description,Date}; event{Title,Description,StartDate,EndDate}. Add \"repeatDays\":N (max 14) to a task or reminder that repeats daily. If a time is given or implied (\"this time\" means the current local time), put it in the task Description and also add a reminder at that time. Use ACTION lines only for add requests, never for questions, and never to delete anything."}
+function extractActions(t){const acts=[],text=String(t).replace(/ACTION:\s*(\{[^\n]*\})/g,(m,j)=>{try{acts.push(JSON.parse(j))}catch(e){}return""}).replace(/\n{3,}/g,"\n\n").trim();return{text,acts}}
+function addDays(s,n){const d=new Date(s.length===10?s+"T00:00":s);if(isNaN(d))return s;d.setDate(d.getDate()+n);return s.length===10?iso(d):iso(d)+"T"+pad(d.getHours())+":"+pad(d.getMinutes())}
+async function runActions(acts){const done=[],tb=new Set();
+ for(const a of acts.slice(0,10)){const c=a&&ACT_T[a.type];if(!c)continue;const rep=(a.type==="task"||a.type==="reminder")?Math.min(Math.max(parseInt(a.repeatDays)||1,1),14):1;
+  for(let i=0;i<rep;i++){const d={};c[1].forEach(k=>{if(a[k]!=null&&a[k]!=="")d[k]=String(a[k]).slice(0,500)});
+   if(a.type==="task"){d.Status="pending";d.Priority=d.Priority||"Medium";d.DueDate=d.DueDate||iso(new Date());if(i)d.DueDate=addDays(d.DueDate,i)}
+   if(a.type==="reminder"){d.Status="pending";if(i&&d.ReminderDate)d.ReminderDate=addDays(d.ReminderDate,i)}
+   if(a.type==="note")d.Pinned="no";if(a.type==="expense")d.PaymentMethod=d.PaymentMethod||"Cash";
+   if(["expense","income"].includes(a.type)&&!d.Date)d.Date=iso(new Date());if(a.type==="event"&&!d.StartDate)d.StartDate=iso(new Date());
+   try{await api({action:"create",table:c[0],data:d});tb.add(c[0]);if(!i)done.push(a.type+" "+(d.Title||"Rs "+d.Amount)+(rep>1?" x"+rep:""))}catch(e){toast("Could not add "+a.type+": "+e.message)}}}
+ for(const t of tb)await load(t);refresh();if(done.length)toast("Added: "+done.join(", "))}
+spkUI();icons();initOrb();
+if(URL_&&TOK)boot();else showSetup();
+</script></body></html>
